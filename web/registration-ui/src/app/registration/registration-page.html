@@ -1,0 +1,149 @@
+<main class="page">
+  <h1>New registration</h1>
+  <app-dev-token-panel />
+
+  @if (result(); as r) {
+    <section class="panel" aria-live="polite" data-testid="confirmation">
+      <h2>Registration complete</h2>
+      <dl>
+        <dt>Patient ID</dt><dd>{{ r.subjectId }}</dd>
+        <dt>Visit ID</dt><dd>{{ r.encounterId }}</dd>
+        <dt>Bill number</dt><dd>{{ r.billNo }}</dd>
+        <dt>Net</dt><dd>{{ r.netAmount }}</dd>
+        <dt>Paid</dt><dd>{{ r.paidAmount }}</dd>
+        <dt>Due</dt><dd>{{ r.dueAmount }}</dd>
+      </dl>
+      <button type="button" (click)="newRegistration()">Register another patient</button>
+    </section>
+  } @else {
+    @if (problem(); as p) {
+      <div class="alert" role="alert" data-testid="problem">
+        <strong>{{ p.title }}</strong>
+        @if (p.retryable) {
+          <span> You can press Register again; a repeated request will not create a second registration.</span>
+        }
+        @for (line of problemSummary(); track line) {
+          <div>{{ line }}</div>
+        }
+        @if (p.correlationId) {
+          <small>Reference: {{ p.correlationId }}</small>
+        }
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <section class="panel">
+        <h2>Patient</h2>
+        <div class="grid">
+          <label>Title
+            <input formControlName="title" [maxLength]="limits.title" autocomplete="off" />
+          </label>
+          <label>First name
+            <input formControlName="firstName" [maxLength]="limits.name" autocomplete="off" />
+          </label>
+          <label>Middle name
+            <input formControlName="middleName" [maxLength]="limits.name" autocomplete="off" />
+          </label>
+          <label>Last name
+            <input formControlName="lastName" [maxLength]="limits.name" autocomplete="off" />
+          </label>
+          <label>Gender
+            <input formControlName="gender" [maxLength]="limits.gender" autocomplete="off" />
+          </label>
+          <label>Date of birth
+            <input type="date" formControlName="dob" />
+          </label>
+          <label>Age (if no date of birth)
+            <input type="number" min="0" formControlName="age" />
+          </label>
+          <label>Age unit
+            <input formControlName="ageType" maxlength="10" autocomplete="off" />
+          </label>
+          <label>Mobile
+            <input formControlName="mobile" [maxLength]="limits.mobile" autocomplete="off" />
+          </label>
+          <label>Email
+            <input formControlName="email" [maxLength]="limits.email" autocomplete="off" />
+          </label>
+          <label>ID type
+            <input formControlName="identifierType" [maxLength]="limits.identifierType" autocomplete="off" />
+          </label>
+          <label>ID number
+            <input formControlName="identifierValue" [maxLength]="limits.identifierValue" autocomplete="off" (blur)="checkDuplicate()" />
+          </label>
+          <label>Nationality
+            <input formControlName="nationality" [maxLength]="limits.nationality" autocomplete="off" />
+          </label>
+          <label>Address
+            <input formControlName="address1" [maxLength]="limits.address1" autocomplete="off" />
+          </label>
+          <label>City
+            <input formControlName="city" [maxLength]="limits.city" autocomplete="off" />
+          </label>
+        </div>
+        @if (duplicateMessage(); as message) {
+          <p class="warn" role="status" data-testid="duplicate">{{ message }}</p>
+        }
+        @if (form.touched && form.invalid) {
+          <p class="warn" role="status">Complete the required fields: title, first name, last name, gender, ID type and ID number.</p>
+        }
+      </section>
+
+      <section class="panel">
+        <h2>Visit</h2>
+        <label>Encounter type (optional)
+          <input formControlName="encounterType" maxlength="50" autocomplete="off" />
+        </label>
+      </section>
+
+      <section class="panel">
+        <h2>Services</h2>
+        <label>Search by code, name or CPT code
+          <input type="search" [value]="searchText()" (input)="onSearchInput($any($event.target).value)" autocomplete="off" />
+        </label>
+        @if (searching()) { <p>Searching…</p> }
+        @if (searchResults().length > 0) {
+          <ul class="results" data-testid="results">
+            @for (item of searchResults(); track item.serviceType + item.serviceNo) {
+              <li>
+                <button type="button" (click)="addService(item)">
+                  {{ item.serviceCode }} · {{ item.serviceName }} ({{ item.serviceType }})
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        @if (selected().length > 0) {
+          <table>
+            <thead><tr><th>Service</th><th>Rate</th><th>Discount</th><th>Net</th><th></th></tr></thead>
+            <tbody>
+              @for (item of selected(); track item.serviceType + item.serviceNo; let i = $index) {
+                <tr>
+                  <td>{{ item.serviceName }}</td>
+                  <td>{{ preview()?.lines?.[i]?.rate ?? '' }}</td>
+                  <td>{{ preview()?.lines?.[i]?.discount ?? '' }}</td>
+                  <td>{{ preview()?.lines?.[i]?.net ?? '' }}</td>
+                  <td><button type="button" (click)="removeService(item)">Remove</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        @if (pricing()) { <p>Pricing…</p> }
+      </section>
+
+      <section class="panel">
+        <h2>Payment (cash)</h2>
+        <p>Net amount: <strong data-testid="net">{{ net() }}</strong></p>
+        <label>Amount received
+          <input type="number" min="0" formControlName="paymentAmount" />
+        </label>
+        <p>Due: <strong data-testid="due">{{ due() }}</strong></p>
+      </section>
+
+      <button type="submit" [disabled]="!canSubmit()">
+        {{ submitting() ? 'Registering…' : 'Register' }}
+      </button>
+    </form>
+  }
+</main>

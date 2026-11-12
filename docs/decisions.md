@@ -1,0 +1,59 @@
+# Decision log
+
+| # | Decision | Status |
+|---|---|---|
+| 1 | Reuse existing SQL Server tables and procedures; no new schema/tables, no table changes without approval | DECIDED (user) |
+| 2 | Broker undecided; event-driven and broker-agnostic | DECIDED (user) |
+| 3 | ASP.NET Core OAuth 2.0 / JWT; role and permission authorization; no external IdP | DECIDED (user) |
+| 4 | Test/local SQL Server only; schema export supplied; test database name pending | DECIDED / pending name |
+| 5 | Schema export confirmed complete: core tables truly lack PK/unique/index | CONFIRMED by user |
+| 6 | One Registration service, layered | PROPOSED |
+| 7 | One caller-side transaction around the existing subject, order and bill procedures | PROPOSED, needs approval and a test |
+| 8 | Server-derived tenant/branch/user; client sends none | PROPOSED |
+| 9 | Server-side price recomputation | PROPOSED, price-list source UNKNOWN |
+| 10 | Duplicate enforcement inside the registration; unique index only if separately approved | PROPOSED |
+| 11 | Redis only for tenant-scoped master data | PROPOSED, needs approval |
+| 12 | Outbox table for events | NOT proposed (would be a new table); in-process publisher instead |
+| 13 | Insurance, HL7/Riayati/NABIDH, prior-request, maternal-info stay out of slice one | PROPOSED |
+| 14 | Service calls pInsertRegistrationDetails with numeric TenantNo/TenantBranchNo/UserNo from the token and server-built SubjectEntity/BillingEntity JSON (the procedure derives TNT/TNB/USR strings itself); wrapped in one transaction | PROPOSED (Step 3), needs approval and test |
+| 15 | Slice one covers the cash payment path only; insurance excluded | PROPOSED |
+| 16 | Duplicate rule = legacy pGetURNIDValidation_101 outcomes 0-4, enforced in POST and exposed as pre-check | PROPOSED, rule CONFIRMED from source |
+| 17 | DTO length limits use the smaller of procedure parameter and table column | PROPOSED |
+| 18 | UI: one Angular page for the cash slice; typed reactive forms; server-priced totals; tenant-config-driven fields delivered by a server form-config endpoint | PROPOSED (Step 4) |
+| 19 | UI deferred: insurance, maternal, assessment, OCR/documents, volunteer/camp/B2B, edit/cancel, bill print | PROPOSED |
+
+| 20 | Idempotency keys are stored in Redis (DECIDED by user). Proposed rules, pending your approval: key `idem:{tenantNo}:{userNo}:{key}`; reserve with SET NX holding the request hash and an in-progress lease (proposed 2 minutes); on success store the response for 24 hours; on failure delete the key; Redis unavailable means fail closed (503, nothing registered); Redis persistence (AOF) is an operations requirement. Residual risk: a crash after the SQL commit but before the response is stored leaves an expired lease, and a client retry could register twice unless the duplicate check blocks it (only when tenant config 24hrsrestictvisit or OnedayRestrictReason is on) | ACCEPTED by user (store, rules and residual crash-window risk); implemented in Step 7 |
+| 21 | Step 5 code lives in `src/` (Domain, Application, Api, Tests); pricing, duplicate check, store, idempotency and events are ports with fail-closed API placeholders; no SQL, Redis or broker code yet | IN PROGRESS |
+
+| 22 | Database: server `(localdb)\MSSQLLocalDB`, database `LIMS`, Windows integrated security; reuse existing structure; no new database, tables, schemas or columns; do not assume `LIMS2_Registration_Test`. NO connection or SQL is allowed until you provide the export and explicitly authorize database access. Production is never used | DECIDED (user); no connection made |
+| 23 | `Microsoft.Data.SqlClient` approved for the SQL integration (a cached version) | DECIDED (user) |
+| 24 | Rates resolved by calling `pGetRegistrationServiceDetails` (read-only) with token tenant/branch; contract gains serviceType and referral/customer inputs | APPROVED by user (contract changes). Step 5 code and tests not yet updated: your "no executable code yet" instruction still applies |
+
+| 25 | Step 6 code: Registration.Infrastructure with Microsoft.Data.SqlClient 6.1.8 (SqlDuplicateChecker, SqlPricingService, SqlRegistrationStore, RegistrationJsonBuilder). The store runs pInsertRegistrationDetails in one transaction. None of it has been executed against the database | DONE in code; UNVERIFIED at runtime |
+| 26 | Validator rejects, rather than guesses: quantity other than 1, bill-level discount, payment reference. Totals are the sum of the procedure's per-line nets, round-off 0 | PROPOSED; bill discount, quantity and round-off rules still to be traced |
+| 27 | Read-only connectivity to `(localdb)\MSSQLLocalDB` / `LIMS` verified (two SELECTs, no writes); all seven registration procedures exist. Any call that writes (pInsertRegistrationDetails) needs your separate approval, including a rollback-only trial | DECIDED scope of access |
+
+| 28 | Read-only trials run on `LIMS` (local): the database is schema-only with NO master or transactional data (row counts 0 for TenantBranches, Analyte, Groups, PriceList, PriceListServices, ConfigValue, PatternIDGenerate, Subject). pGetURNIDValidation_101 executed and returned 0 for a synthetic ID; pGetRegistrationServiceDetails executed and returned no rows. No result columns could be confirmed (metadata for the pricing procedure is not available). A real registration cannot be characterised until synthetic master data exists: tenant, branch, config values, pattern rows, price list and services | BLOCKER, needs your decision on seeding |
+
+| 29 | Rollback-only trial on local LIMS succeeded on synthetic seed data (run 2 in seed-plan.md): pricing columns and registration result-set columns confirmed; nothing persisted. Store maps subjectId to PrimaryID (patient display ID) and encounterId to PrimaryEncounterID; encounterType is optional because it is stored only when IsHospitalID = 1; the generated `Password` column is never read | DONE; 59 unit tests pass |
+
+| 30 | Adapters take an `ISqlConnectionSource` (production: new connection per call, store owns its transaction; trial: shared connection with an outer transaction the harness rolls back). Adapter trial passed 19 of 19 checks on synthetic data against local LIMS and left no rows | DONE; Step 6 SQL integration verified for the single cash ANA path |
+
+| 31 | Step 7 code: `RedisIdempotencyStore` over `IIdempotencyKeyValue` (StackExchange.Redis 2.7.27, approved) with the accepted rules (lease 2 minutes, retention 24 hours, abort deletes, no owner check). Handler: a Redis failure at reservation returns 503 `dependency-unavailable` and registers nothing; failures when completing, releasing or publishing after commit are logged and do not change the result. API requires `ConnectionStrings:Redis`. No Redis server exists here, so the Redis calls themselves are UNVERIFIED; 14 unit tests cover the store rules with a fake key-value client | DONE in code; Redis behaviour UNVERIFIED |
+| 32 | The placeholder event publisher still throws; the handler logs that and still returns the committed registration, so every registration logs one publish error until the eventing step | KNOWN until eventing is built |
+
+| 33 | Development-only token issuer (separate tool plus `Auth:DevSigningKey` honoured only in Development, plus a paste panel in development builds of the page). Real OAuth 2.0 login remains a separate, undesigned step | DONE and unit-tested; running API untested |
+
+| 34 | Development in-memory idempotency backend chosen by you (no Redis server available): `Idempotency:Backend=InMemory`, Development only, same rules as Redis through `KeyValueIdempotencyStore` over `InMemoryIdempotencyKeyValue` (lease 2 minutes, retention 24 hours, atomic reservation within the process). The class formerly named `RedisIdempotencyStore` is now `KeyValueIdempotencyStore`. Redis stays the default and the production backend and is still unverified against a server | DONE; 111 .NET tests pass |
+
+| 35 | Live-run seed (`sql/seed-dev.sql`, commits) and cleanup (`sql/cleanup-dev.sql`, dry run by default) drafted and parse-checked only. Neither has been run. Running the seed writes to the local LIMS database and needs your explicit approval | seed RUN and committed (you approved); cleanup not run. Result: tenant, branch and user number 1002 each, services 1002 SYNA1 100.00, 1003 SYNA2 250.00, 1004 SYNA3 75.50; counts verified afterwards: 1 tenant, 1 branch, 1 user, 3 analytes, 3 prices, 4 counters, 1 currency, 0 subjects |
+
+| 36 | Live test (you approved) with the API in Development (dev key, in-memory idempotency) on port 5080, the Angular dev server on 4200 and the seeded SYNDEV tenant 1002. Results: unauthenticated and tampered tokens 401; service search, price preview and duplicate check correct; registration through curl and through the page created SP000001/SV000001/SB000001 (net 175.50) and SP000002/SV000002/SB000002 (net 250, paid 200, due 50, one SubjectDues row of 50); replay returned the same result without a new row; a reused key with a different body gave 409; the same ID gave 409 duplicate; bad input gave 422 with field errors. Two defects found and fixed: (1) MVC added an implicit required to non-nullable reference properties, rejecting every request with 400 before the validator ran (fixed with SuppressImplicitRequiredAttributeForNonNullableReferenceTypes); (2) the page's Due figure ignored the amount received (form values are not signals; now mirrored with toSignal, plus a test). Servers stopped, dev key and token files deleted. Synthetic rows (2 patients, 2 bills) remain in LIMS until cleanup-dev.sql is run with your approval | DONE; cleanup pending |
+
+| 37 | Cleanup RUN (you approved): dry run found 57 rows (including the tenant row) across 23 tables; execute deleted them in one transaction, verified, and committed. A scan of every table afterwards found only two leftovers, both SQL Server system-versioned (temporal) history of the deleted synthetic rows: 3 rows in the history table of `Analyte` (the three SYNA analytes) and 1 row in `PriceList_History` (the SYNDEV price list). Synthetic data only. They cannot be deleted while versioning is on; removing them means switching versioning off on those two tables and back on, which changes existing table settings, so it is NOT done without your approval. Identity counters stay advanced (tenant, branch and user numbers start above 1002 next time) | DONE. You chose to LEAVE the 4 synthetic history rows (3 in Analyte's history table, 1 in PriceList_History); no ALTER TABLE was made |
+
+| 38 | Concurrency test plan approved (docs/concurrency-plan.md); harness written and built (`Registration.Trial concurrency --commit-synthetic-data`); `VisitDto.EncounterType` made nullable as the root fix for the earlier implicit-required rejection | Harness RUN (you approved) on seeded tenant 2002: PAT, VST, BLL, BLLCRECLI safe; TK, LINV, BAR, PRN lose most calls (about 89% NULL IDs); 24 parallel registrations clean; duplicate race CONFIRMED (12 of 12 same-patient requests succeeded); same-key race safe. 37 synthetic patients committed; cleanup pending |
+
+| 39 | Concurrency findings need decisions: (a) fix the duplicate race with an application lock inside the registration transaction (proposed, no schema change); (b) TK, LINV, BAR, PRN counters are unsafe under parallel calls: leave and document, or serialise per branch when tokens are used; (c) cleanup of the 37 synthetic patients: you chose to KEEP the rows for now (tenant 2002; run sql/cleanup-dev.sql with -v Execute=0 first when ready) | (a) and (b) OPEN; (c) rows kept |
+
+Open questions: test database name; price-list source; legacy permission model and global filter behavior; hard-coded password text in the five procedures listed in registration-contract.md; whether the 57 `password =` hits are only placeholders.

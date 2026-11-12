@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Registration.Domain/Registration.Domain.csproj" />
+  <Project Path="Registration.Application/Registration.Application.csproj" />
+  <Project Path="Registration.Infrastructure/Registration.Infrastructure.csproj" />
+  <Project Path="Registration.Api/Registration.Api.csproj" />
+  <Project Path="Registration.Tests/Registration.Tests.csproj" />
+  <Project Path="Registration.Trial/Registration.Trial.csproj" />
+  <Project Path="Registration.DevTokens/Registration.DevTokens.csproj" />
+</Solution>
