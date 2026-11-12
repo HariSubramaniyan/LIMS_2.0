@@ -43,3 +43,6 @@ Use the tenant, branch and user numbers that exist in the seeded data. Paste the
 
 ## Current database state (kept by your choice)
 - SYNDEV tenant 2002 (branch 2002, user 2002; services 2002 to 2004) and 37 synthetic patients with their bills and orders from the concurrency run are still in the local LIMS database. Cleanup is available (`sql/cleanup-dev.sql`, dry run first). The concurrency harness will refuse to run again while Subject has rows; the seed refuses while the SYNDEV tenant exists.
+
+## Version control
+- `D:\LIMS\LIMS_2.0egistration-module` is its own git repository (branch `main`, created at your request). Product and the REA repository are separate and were not touched. `.gitignore` excludes build output, `node_modules`, `dist`, `.angular`, signing keys, tokens and `.env` files. The first commit holds 101 files; a scan for tokens, passwords and keys found nothing. No remote is configured and nothing was pushed.
