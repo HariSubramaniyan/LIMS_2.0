@@ -10,8 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Registration.Application\Registration.Application.csproj" />
-    <ProjectReference Include="..\Registration.Infrastructure\Registration.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Registration.Application\Registration.Application.csproj" />
+    <ProjectReference Include="..\..\src\Registration.Infrastructure\Registration.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "Registration.Api": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Idempotency__Backend": "InMemory",
+        "ConnectionStrings__Registration": "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=LIMS;Integrated Security=True;Encrypt=False"
+      }
+    }
+  }
+}

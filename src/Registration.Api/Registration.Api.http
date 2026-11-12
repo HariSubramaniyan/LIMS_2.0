@@ -1,0 +1,48 @@
+### Requests for debugging the API by hand. Works in VS Code (REST Client extension) and Visual Studio 2022 (17.8+).
+### 1. Start the API (profile "Registration.Api" or the VS Code launch config "API: Registration.Api").
+### 2. Create a token:  scripts\new-token.ps1 -Tenant <n> -Branch <n> -User <n>   (numbers from the seeded data)
+### 3. Paste the token below. Tokens expire (default 30 minutes).
+
+@host = http://localhost:5080
+@token = PASTE-A-DEVELOPMENT-TOKEN-HERE
+
+### Without a token: expect 401
+GET {{host}}/api/v1/services?search=Synth
+
+### Search services (prefix search by code, name or CPT code)
+GET {{host}}/api/v1/services?search=Synth
+Authorization: Bearer {{token}}
+
+### Price preview (use service numbers returned by the search)
+POST {{host}}/api/v1/registrations/price-preview
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "services": [ { "serviceNo": 1, "serviceType": "ANA", "quantity": 1, "isStat": false } ]
+}
+
+### Duplicate check (0 none, 1 same patient exists, 2 to 4 recent visit)
+POST {{host}}/api/v1/registrations/duplicate-check
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "identifierType": "SYN", "identifierValue": "SYN-DEBUG-0001" }
+
+### Register (WRITES a patient, visit, bill and order to the database; synthetic data only).
+### Reusing the same Idempotency-Key with the same body returns the original result.
+POST {{host}}/api/v1/registrations
+Authorization: Bearer {{token}}
+Idempotency-Key: debug-key-1
+Content-Type: application/json
+
+{
+  "patient": {
+    "title": "Mr", "firstName": "Debug", "lastName": "Synthetic", "gender": "Male",
+    "dob": "1990-01-01", "mobile": "5550100",
+    "identifiers": [ { "type": "SYN", "value": "SYN-DEBUG-0001" } ]
+  },
+  "visit": {},
+  "services": [ { "serviceNo": 1, "serviceType": "ANA", "quantity": 1, "isStat": false } ],
+  "payment": { "mode": "Cash", "amount": 100 }
+}

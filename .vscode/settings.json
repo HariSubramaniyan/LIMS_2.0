@@ -1,0 +1,26 @@
+{
+  "dotnet.defaultSolution": "LIMS.Registration.sln",
+  "files.exclude": {
+    "**/bin": true,
+    "**/obj": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/.angular": true,
+    "**/bin": true,
+    "**/obj": true,
+    "web/registration-ui/package-lock.json": true
+  },
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.angular/**": true,
+    "**/bin/**": true,
+    "**/obj/**": true
+  },
+  "editor.formatOnSave": false,
+  "[csharp]": { "editor.defaultFormatter": "ms-dotnettools.csharp" },
+  "rest-client.environmentVariables": {
+    "$shared": { "host": "http://localhost:5080" }
+  }
+}

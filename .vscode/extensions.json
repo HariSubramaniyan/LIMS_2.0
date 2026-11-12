@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "ms-dotnettools.csdevkit",
+    "ms-dotnettools.csharp",
+    "angular.ng-template",
+    "humao.rest-client",
+    "ms-mssql.mssql",
+    "editorconfig.editorconfig"
+  ]
+}

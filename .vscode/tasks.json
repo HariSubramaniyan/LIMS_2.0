@@ -1,0 +1,66 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build: api",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/src/Registration.Api/Registration.Api.csproj"],
+      "problemMatcher": "$msCompile",
+      "group": "build"
+    },
+    {
+      "label": "build: trial",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/tools/Registration.Trial/Registration.Trial.csproj"],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build: solution",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/LIMS.Registration.sln"],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "test: dotnet",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["test", "${workspaceFolder}/LIMS.Registration.sln"],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "test", "isDefault": true }
+    },
+    {
+      "label": "ui: serve",
+      "type": "shell",
+      "command": "npm start",
+      "options": { "cwd": "${workspaceFolder}/web/registration-ui" },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "angular",
+        "pattern": { "regexp": "^$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Building",
+          "endsPattern": "Local:|Application bundle generation complete"
+        }
+      }
+    },
+    {
+      "label": "ui: test",
+      "type": "shell",
+      "command": "npm test -- --watch=false",
+      "options": { "cwd": "${workspaceFolder}/web/registration-ui" },
+      "problemMatcher": []
+    },
+    {
+      "label": "ui: build",
+      "type": "shell",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}/web/registration-ui" },
+      "problemMatcher": []
+    }
+  ]
+}

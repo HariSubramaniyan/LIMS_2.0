@@ -32,7 +32,7 @@ None of this has been tested under parallel load. The rollback-only trials canno
 - Identity numbers advance again.
 
 ## Status
-- Harness written: `src/Registration.Trial/ConcurrencyTrial.cs`, started with `concurrency --commit-synthetic-data` (the default mode of the Trial project is still the rollback-only trial). It builds; it has not been run against the database. Guards: database LIMS on LocalDB, exactly one SYNDEV tenant, Subject empty, explicit flag.
+- Harness written: `tools/Registration.Trial/ConcurrencyTrial.cs`, started with `concurrency --commit-synthetic-data` (the default mode of the Trial project is still the rollback-only trial). It builds; it has not been run against the database. Guards: database LIMS on LocalDB, exactly one SYNDEV tenant, Subject empty, explicit flag.
 - Scenario A inserts its own counters for BLLCRECLI, LINV, BAR and PRN if missing (cleanup already covers PatternIDGenerate).
 - Scenarios B to D use the production seam (`SqlConnectionSource`, each registration in its own transaction) with the thread-safe in-memory idempotency store.
 - Side fix while building it: `VisitDto.EncounterType` is now `string?` in the contract (it was declared non-nullable although optional; the earlier MVC 400 came from this). The MVC implicit-required suppression stays, so the validator remains the single owner of validation. 111 .NET tests still pass.

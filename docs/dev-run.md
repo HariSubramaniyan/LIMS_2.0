@@ -4,7 +4,7 @@ Nothing here is started or committed yet. Every value below is a placeholder you
 
 ## What a live run needs
 1. **Data in LIMS.** The local `LIMS` database is empty. A registration needs synthetic master data (tenant, branch, user, department, one analyte, one default price list with a price, pattern counters, currency). The rollback-only trial seeds these in a transaction and discards them; a live run needs them committed. This writes to `LIMS` and needs your explicit approval together with a cleanup script. Not done.
-2. **A signing key** for development tokens: `dotnet run --project src/Registration.DevTokens -- new-key`.
+2. **A signing key** for development tokens: `dotnet run --project tools/Registration.DevTokens -- new-key`.
 3. **Idempotency:** no Redis server exists, so the API uses the development in-memory store (`Idempotency:Backend=InMemory`, Development only, keys lost on restart, not shared between instances). Production must use Redis.
 4. **Event publishing** is still a placeholder: each registration logs one "event not published" error. This is expected until the eventing step.
 
@@ -26,7 +26,7 @@ Start: `dotnet run --project src/Registration.Api`.
 
 ## Token for the page
 With the same key in `REGISTRATION_DEV_SIGNING_KEY` and `DOTNET_ENVIRONMENT=Development`:
-`dotnet run --project src/Registration.DevTokens -- issue --tenant <TenantNo> --branch <BranchNo> --user <UserNo>`
+`dotnet run --project tools/Registration.DevTokens -- issue --tenant <TenantNo> --branch <BranchNo> --user <UserNo>`
 Use the tenant, branch and user numbers that exist in the seeded data. Paste the printed token into the page's development panel.
 
 ## Page

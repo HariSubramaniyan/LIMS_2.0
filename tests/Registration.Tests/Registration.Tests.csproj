@@ -19,10 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Registration.Application\Registration.Application.csproj" />
-    <ProjectReference Include="..\Registration.Infrastructure\Registration.Infrastructure.csproj" />
-    <ProjectReference Include="..\Registration.Api\Registration.Api.csproj" />
-    <ProjectReference Include="..\Registration.DevTokens\Registration.DevTokens.csproj" />
+    <ProjectReference Include="..\..\src\Registration.Application\Registration.Application.csproj" />
+    <ProjectReference Include="..\..\src\Registration.Infrastructure\Registration.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Registration.Api\Registration.Api.csproj" />
+    <ProjectReference Include="..\..\tools\Registration.DevTokens\Registration.DevTokens.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,54 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": ".NET: Registration.Api",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build: api",
+      "program": "${workspaceFolder}/src/Registration.Api/bin/Debug/net10.0/Registration.Api.dll",
+      "cwd": "${workspaceFolder}/src/Registration.Api",
+      "stopAtEntry": false,
+      "console": "integratedTerminal",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5080",
+        "Idempotency__Backend": "InMemory",
+        "ConnectionStrings__Registration": "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=LIMS;Integrated Security=True;Encrypt=False"
+      }
+    },
+    {
+      "name": ".NET: Trial (rollback only)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build: trial",
+      "program": "${workspaceFolder}/tools/Registration.Trial/bin/Debug/net10.0/Registration.Trial.dll",
+      "cwd": "${workspaceFolder}/tools/Registration.Trial",
+      "console": "integratedTerminal",
+      "env": {
+        "LIMS_TRIAL_CONNECTION": "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=LIMS;Integrated Security=True;Encrypt=False"
+      }
+    },
+    {
+      "name": "Angular: Edge (needs the UI running)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:4200",
+      "webRoot": "${workspaceFolder}/web/registration-ui",
+      "preLaunchTask": "ui: serve"
+    },
+    {
+      "name": ".NET: Attach to process",
+      "type": "coreclr",
+      "request": "attach",
+      "processId": "${command:pickProcess}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "API + UI (debug both)",
+      "configurations": [".NET: Registration.Api", "Angular: Edge (needs the UI running)"],
+      "stopAll": true
+    }
+  ]
+}
